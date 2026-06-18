@@ -41,8 +41,11 @@ final GoRouter appRouter = GoRouter(
                 GoRoute(
                   path: 'detail/:id',
                   name: AppRoutes.detailName,
-                  builder: (context, state) =>
-                      DetailPage(resourceId: state.pathParameters['id'] ?? ''),
+                  pageBuilder: (context, state) => _fadeThroughPage(
+                    key: state.pageKey,
+                    child:
+                        DetailPage(resourceId: state.pathParameters['id'] ?? ''),
+                  ),
                 ),
               ],
             ),
@@ -79,3 +82,34 @@ final GoRouter appRouter = GoRouter(
     body: Center(child: Text('页面未找到: ${state.uri}')),
   ),
 );
+
+/// 轻量「淡入 + 轻微上移」转场：替代桌面端默认 zoom/slide 转场，
+/// 进出更快更顺，避免点击资源进详情时的拖影感。
+CustomTransitionPage<void> _fadeThroughPage({
+  required LocalKey key,
+  required Widget child,
+}) {
+  return CustomTransitionPage<void>(
+    key: key,
+    child: child,
+    transitionDuration: const Duration(milliseconds: 200),
+    reverseTransitionDuration: const Duration(milliseconds: 160),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.02),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}

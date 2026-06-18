@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -120,14 +121,12 @@ class _DetailContent extends ConsumerWidget {
             ],
           ),
         ),
-        if (detail.description != null) ...[
+        if (detail.description != null &&
+            detail.description!.trim().isNotEmpty) ...[
           const SizedBox(height: HydroSpacing.lg),
           _SectionTitle('简介'),
           SoftCard(
-            child: Text(
-              detail.description!,
-              style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
-            ),
+            child: _MarkdownDescription(data: detail.description!),
           ),
         ],
         const SizedBox(height: HydroSpacing.lg),
@@ -306,6 +305,55 @@ class _FavoriteButton extends ConsumerWidget {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('已加入收藏')));
+  }
+}
+
+/// 简介的 Markdown 渲染：套用糖果色主题，支持标题/列表/链接/代码块等。
+class _MarkdownDescription extends StatelessWidget {
+  const _MarkdownDescription({required this.data});
+
+  final String data;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.hydro;
+    final theme = Theme.of(context);
+    final body = theme.textTheme.bodyMedium?.copyWith(height: 1.5);
+
+    return MarkdownBody(
+      data: data,
+      selectable: true,
+      onTapLink: (text, href, title) {
+        if (href == null) return;
+        Clipboard.setData(ClipboardData(text: href));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('链接已复制到剪贴板')));
+      },
+      styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
+        p: body,
+        listBullet: body,
+        a: body?.copyWith(
+          color: c.sky,
+          decoration: TextDecoration.underline,
+        ),
+        code: theme.textTheme.bodySmall?.copyWith(
+          fontFamily: 'monospace',
+          backgroundColor: c.surfaceMuted,
+          color: c.ink,
+        ),
+        codeblockDecoration: BoxDecoration(
+          color: c.surfaceMuted,
+          borderRadius: BorderRadius.circular(HydroRadius.medium),
+        ),
+        blockquoteDecoration: BoxDecoration(
+          color: c.surfaceMuted.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(HydroRadius.medium),
+        ),
+        h1: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+        h2: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+        h3: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+      ),
+    );
   }
 }
 
