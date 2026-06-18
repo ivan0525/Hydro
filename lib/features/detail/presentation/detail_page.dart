@@ -1,26 +1,307 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_dimens.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../shared/layout/page_scaffold.dart';
 import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/pill_button.dart';
+import '../../../shared/widgets/skeleton_box.dart';
+import '../../../shared/widgets/soft_card.dart';
+import '../../search/application/search_providers.dart';
+import '../../search/domain/resource_detail.dart';
 
-/// 资源详情页（阶段 3 展示封面、标签、样例图与磁力链接列表）。
-class DetailPage extends StatelessWidget {
+/// 资源详情页：封面、分类标签、体积、简介与磁力链接列表。
+class DetailPage extends ConsumerWidget {
   const DetailPage({required this.resourceId, super.key});
 
-  /// 资源唯一标识，由路由参数传入。
+  /// 资源唯一标识（infohash），由路由参数传入。
   final String resourceId;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final detail = ref.watch(resourceDetailProvider(resourceId));
+
     return PageScaffold(
       title: '资源详情',
       onBack: () => context.pop(),
-      body: EmptyState(
-        icon: Icons.description_outlined,
-        title: '详情占位',
-        description: '资源 #$resourceId 的详情将在阶段 3 实现',
+      body: detail.when(
+        loading: () => const _DetailSkeleton(),
+        error: (e, _) => EmptyState(
+          icon: Icons.error_outline_rounded,
+          title: '加载失败',
+          description: e.toString(),
+          action: PillButton(
+            label: '重试',
+            icon: Icons.refresh_rounded,
+            onPressed: () => ref.invalidate(resourceDetailProvider(resourceId)),
+          ),
+        ),
+        data: (data) => _DetailContent(detail: data),
       ),
+    );
+  }
+}
+
+class _DetailContent extends StatelessWidget {
+  const _DetailContent({required this.detail});
+
+  final ResourceDetail detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.hydro;
+    final theme = Theme.of(context);
+
+    return ListView(
+      children: [
+        // 头部：渐变封面占位 + 标题 + 元信息。
+        SoftCard(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 96,
+                height: 96,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      c.sky.withValues(alpha: 0.7),
+                      c.mint.withValues(alpha: 0.5),
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(HydroRadius.medium),
+                ),
+                child: Icon(Icons.dataset_outlined, size: 40, color: c.onAccent),
+              ),
+              const SizedBox(width: HydroSpacing.lg),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      detail.title,
+                      style: theme.textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: HydroSpacing.sm),
+                    Wrap(
+                      spacing: HydroSpacing.sm,
+                      runSpacing: HydroSpacing.xs,
+                      children: [
+                        for (final tag in detail.tags)
+                          _Tag(label: tag, color: c.sky),
+                        if (detail.sizeBytes != null)
+                          _Tag(
+                            label: Formatters.bytes(detail.sizeBytes!),
+                            color: c.cream,
+                          ),
+                        if (detail.source != null)
+                          _Tag(label: detail.source!, color: c.mint),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (detail.description != null) ...[
+          const SizedBox(height: HydroSpacing.lg),
+          _SectionTitle('简介'),
+          SoftCard(
+            child: Text(
+              detail.description!,
+              style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+            ),
+          ),
+        ],
+        const SizedBox(height: HydroSpacing.lg),
+        _SectionTitle('磁力链接'),
+        if (detail.magnets.isEmpty)
+          SoftCard(
+            child: Text(
+              '该资源暂无可用磁力链接',
+              style: theme.textTheme.bodyMedium?.copyWith(color: c.inkMuted),
+            ),
+          )
+        else
+          for (final magnet in detail.magnets) ...[
+            _MagnetTile(magnet: magnet),
+            const SizedBox(height: HydroSpacing.md),
+          ],
+      ],
+    );
+  }
+}
+
+/// 单条磁力链接：名称 / 体积 + 复制、发送到下载（阶段 4 接入）。
+class _MagnetTile extends StatelessWidget {
+  const _MagnetTile({required this.magnet});
+
+  final MagnetLink magnet;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.hydro;
+    final theme = Theme.of(context);
+
+    return SoftCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.link_rounded, color: c.sky),
+              const SizedBox(width: HydroSpacing.sm),
+              Expanded(
+                child: Text(
+                  magnet.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
+              if (magnet.size != null)
+                Text(
+                  magnet.size!,
+                  style:
+                      theme.textTheme.bodySmall?.copyWith(color: c.inkMuted),
+                ),
+            ],
+          ),
+          const SizedBox(height: HydroSpacing.sm),
+          Text(
+            magnet.magnet,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: c.inkMuted,
+              fontFamily: 'monospace',
+            ),
+          ),
+          const SizedBox(height: HydroSpacing.md),
+          Row(
+            children: [
+              PillButton(
+                label: '复制磁力',
+                icon: Icons.copy_rounded,
+                color: c.surfaceMuted,
+                onPressed: () => _copy(context, magnet.magnet),
+              ),
+              const SizedBox(width: HydroSpacing.md),
+              PillButton(
+                label: '发送到下载',
+                icon: Icons.download_rounded,
+                onPressed: () => _notifyPending(context),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _copy(BuildContext context, String magnet) async {
+    await Clipboard.setData(ClipboardData(text: magnet));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('磁力链接已复制到剪贴板')),
+    );
+  }
+
+  void _notifyPending(BuildContext context) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('下载引擎将在阶段 4（aria2）接入')),
+    );
+  }
+}
+
+class _Tag extends StatelessWidget {
+  const _Tag({required this.label, required this.color});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.hydro;
+    return Container(
+      padding:
+          const EdgeInsets.symmetric(horizontal: HydroSpacing.md, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(HydroRadius.pill),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context)
+            .textTheme
+            .labelMedium
+            ?.copyWith(color: c.onAccent, fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.hydro;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: HydroSpacing.md, left: 4),
+      child: Text(
+        text,
+        style: Theme.of(context)
+            .textTheme
+            .titleSmall
+            ?.copyWith(color: c.inkMuted, fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+}
+
+class _DetailSkeleton extends StatelessWidget {
+  const _DetailSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      children: const [
+        SoftCard(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SkeletonBox(width: 96, height: 96, borderRadius: HydroRadius.medium),
+              SizedBox(width: HydroSpacing.lg),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SkeletonBox(height: 20),
+                    SizedBox(height: HydroSpacing.md),
+                    SkeletonBox(width: 120, height: 14),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: HydroSpacing.lg),
+        SoftCard(child: SkeletonBox(height: 60)),
+        SizedBox(height: HydroSpacing.lg),
+        SoftCard(child: SkeletonBox(height: 80)),
+      ],
     );
   }
 }

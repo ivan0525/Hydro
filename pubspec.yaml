@@ -46,6 +46,10 @@ dependencies:
   web_socket_channel: ^3.0.3
   isar_community: ^3.3.2
   isar_community_flutter_libs: ^3.3.2
+  cookie_jar: ^4.0.9
+  dio_cookie_manager: ^3.4.0
+  socks5_proxy: ^2.1.1
+  xml: ^7.0.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

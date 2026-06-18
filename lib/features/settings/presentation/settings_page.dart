@@ -7,6 +7,8 @@ import '../../../core/theme/theme_provider.dart';
 import '../../../shared/layout/page_scaffold.dart';
 import '../../../shared/widgets/soft_card.dart';
 import '../../../shared/widgets/soft_list_tile.dart';
+import '../application/proxy_provider.dart';
+import 'widgets/proxy_settings_dialog.dart';
 
 /// 设置页。
 ///
@@ -17,6 +19,7 @@ class SettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
+    final proxy = ref.watch(proxyConfigProvider);
     final c = context.hydro;
 
     return PageScaffold(
@@ -70,9 +73,11 @@ class SettingsPage extends ConsumerWidget {
             icon: Icons.vpn_lock_rounded,
             iconColor: c.sky,
             title: '代理设置',
-            subtitle: '阶段 3 接入：HTTP/HTTPS 代理与持久化（SOCKS5 规划中）',
+            subtitle: proxy.enabled && proxy.url.isNotEmpty
+                ? '已启用：${proxy.url}'
+                : '未启用（支持 HTTP/HTTPS/SOCKS5）',
             trailing: Icon(Icons.chevron_right_rounded, color: c.inkMuted),
-            onTap: () {},
+            onTap: () => showProxySettingsDialog(context),
           ),
           const SizedBox(height: HydroSpacing.md),
           const _SectionTitle('下载'),
