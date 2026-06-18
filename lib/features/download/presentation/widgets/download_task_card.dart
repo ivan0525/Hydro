@@ -16,6 +16,7 @@ class DownloadTaskCard extends StatelessWidget {
     required this.task,
     this.accent,
     this.onTogglePause,
+    this.onDelete,
     super.key,
   });
 
@@ -24,6 +25,7 @@ class DownloadTaskCard extends StatelessWidget {
   /// 该卡片的强调色（进度环 / 图标徽标）。默认按状态推断。
   final Color? accent;
   final VoidCallback? onTogglePause;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -82,6 +84,18 @@ class DownloadTaskCard extends StatelessWidget {
               icon: Icon(isActive ? Icons.pause_rounded : Icons.play_arrow_rounded),
               tooltip: isActive ? '暂停' : '继续',
             ),
+          const SizedBox(width: HydroSpacing.sm),
+          // 删除任务
+          if (onDelete != null)
+            IconButton(
+              onPressed: onDelete,
+              style: IconButton.styleFrom(
+                backgroundColor: c.surfaceMuted,
+                foregroundColor: c.ink,
+              ),
+              icon: const Icon(Icons.delete_outline_rounded),
+              tooltip: '删除',
+            ),
           const SizedBox(width: HydroSpacing.md),
           // 进度环
           ProgressRing(
@@ -104,7 +118,11 @@ class DownloadTaskCard extends StatelessWidget {
     final size = Formatters.bytes(task.totalBytes);
     switch (task.status) {
       case DownloadStatus.active:
-        return '${Formatters.speed(task.downloadSpeed)} · $size';
+        final done = Formatters.bytes(task.completedBytes);
+        final eta = task.etaSeconds >= 0
+            ? ' · 剩 ${Formatters.duration(task.etaSeconds)}'
+            : '';
+        return '${Formatters.speed(task.downloadSpeed)} · $done / $size$eta';
       case DownloadStatus.paused:
         return '已暂停 · $size';
       case DownloadStatus.completed:

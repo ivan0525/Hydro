@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/utils/formatters.dart';
@@ -11,8 +12,10 @@ import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/pill_button.dart';
 import '../../../shared/widgets/skeleton_box.dart';
 import '../../../shared/widgets/soft_card.dart';
+import '../../download/application/download_providers.dart';
 import '../../search/application/search_providers.dart';
 import '../../search/domain/resource_detail.dart';
+import '../../settings/application/download_settings_provider.dart';
 
 /// 资源详情页：封面、分类标签、体积、简介与磁力链接列表。
 class DetailPage extends ConsumerWidget {
@@ -140,14 +143,14 @@ class _DetailContent extends StatelessWidget {
   }
 }
 
-/// 单条磁力链接：名称 / 体积 + 复制、发送到下载（阶段 4 接入）。
-class _MagnetTile extends StatelessWidget {
+/// 单条磁力链接：名称 / 体积 + 复制、发送到下载（aria2）。
+class _MagnetTile extends ConsumerWidget {
   const _MagnetTile({required this.magnet});
 
   final MagnetLink magnet;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.hydro;
     final theme = Theme.of(context);
 
@@ -199,7 +202,7 @@ class _MagnetTile extends StatelessWidget {
               PillButton(
                 label: '发送到下载',
                 icon: Icons.download_rounded,
-                onPressed: () => _notifyPending(context),
+                onPressed: () => _sendToDownload(context, ref, magnet.magnet),
               ),
             ],
           ),
@@ -216,10 +219,25 @@ class _MagnetTile extends StatelessWidget {
     );
   }
 
-  void _notifyPending(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('下载引擎将在阶段 4（aria2）接入')),
-    );
+  Future<void> _sendToDownload(
+    BuildContext context,
+    WidgetRef ref,
+    String magnet,
+  ) async {
+    try {
+      final dir = await ref.read(effectiveDownloadDirProvider.future);
+      final engine = ref.read(downloadEngineProvider);
+      await engine.start();
+      await engine.addMagnet(magnet, saveDir: dir);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('已发送到下载队列，可在「下载」页查看')),
+      );
+    } on AppException catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
+    }
   }
 }
 
