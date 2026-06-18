@@ -46,8 +46,8 @@ ISCC /DMyAppVersion=1.0.0 installers\windows\hydro.iss
 
 ## macOS（dmg）
 
-前置：Flutter（macOS desktop 已启用）、Xcode 命令行工具。分发还需 Apple
-开发者证书用于签名与公证。
+前置：Flutter（macOS desktop 已启用）、Xcode 命令行工具、`dylibbundler`
+（`brew install dylibbundler`）。分发还需 Apple 开发者证书用于签名与公证。
 
 一键脚本：
 
@@ -59,8 +59,16 @@ VERSION=1.0.0 \
 ```
 
 脚本依次执行：`flutter build macos --release` → 把 aria2c 复制进
-`Hydro.app/Contents/MacOS/aria2/` → （提供 `SIGN_IDENTITY` 时）codesign 主程序
-与 sidecar → `hdiutil` 生成 `build/Hydro-<version>.dmg`。
+`Hydro.app/Contents/MacOS/aria2/` → **`dylibbundler` 把 aria2c 依赖的非系统
+`.dylib` 打包进 `aria2/libs/` 并改写加载路径**（自包含，不依赖目标机的
+Homebrew）→ codesign（提供 `SIGN_IDENTITY` 时正式签名，否则 **ad-hoc** 签名）
+→ `hdiutil` 生成 `build/Hydro-<version>.dmg`。
+
+> Homebrew 版 aria2c 动态依赖 `libssh2`/`libgcrypt`/`gnutls` 等只存在于
+> `/opt/homebrew` 的库；不打包这些依赖，aria2c 在没装 Homebrew 的机器上一启动
+> 就会因找不到 dylib 而 abort（下载引擎卡在「正在启动」）。dylibbundler 改写过
+> 二进制后会使原签名失效，因此**必须重新签名**（Apple Silicon 上未签名会被 kill），
+> 脚本无证书时会自动 ad-hoc 签名。
 
 ### 为什么不开启 App Sandbox
 

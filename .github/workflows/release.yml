@@ -60,8 +60,8 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
       - run: flutter pub get
-      - name: 获取 aria2c（Homebrew 官方 formula）
-        run: brew install aria2
+      - name: 获取 aria2c 与 dylibbundler（Homebrew）
+        run: brew install aria2 dylibbundler
       - name: 构建并打包 dmg
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
