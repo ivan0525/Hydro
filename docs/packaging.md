@@ -88,7 +88,17 @@ xcrun stapler staple build/Hydro-1.0.0.dmg
 
 ## GitHub Actions 自动打包
 
-`.github/workflows/release.yml` 在推送 `v*` 标签或手动触发时，于 Windows 与
-macOS runner 上分别构建安装包/ dmg，并从 aria2 官方渠道获取 aria2c 捆绑后上传为
-构建产物。CI 默认**不签名** macOS 产物；如需签名+公证，请在仓库 Secrets 中配置
-证书并扩展工作流。
+`.github/workflows/release.yml` 在推送 `v*` 标签时，于 Windows 与 macOS runner 上
+分别构建安装包/ dmg（从 aria2 官方渠道获取 aria2c 捆绑），随后创建一个 **GitHub
+Release** 并把安装包与 dmg 作为附件上传、自动生成发布说明。手动触发
+（workflow_dispatch）则只上传临时构建产物、不创建 Release。
+
+发布首个版本：
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+CI 默认**不签名** macOS 产物；如需签名+公证，请在仓库 Secrets 中配置证书并扩展
+工作流。
