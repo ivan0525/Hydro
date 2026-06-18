@@ -62,27 +62,42 @@ VERSION=1.0.0 \
 `Hydro.app/Contents/MacOS/aria2/` → （提供 `SIGN_IDENTITY` 时）codesign 主程序
 与 sidecar → `hdiutil` 生成 `build/Hydro-<version>.dmg`。
 
-### App Sandbox 与 sidecar 签名
+### 为什么不开启 App Sandbox
 
-`macos/Runner/*.entitlements` 已开启 App Sandbox 并声明：
+Hydro 走**直接分发（dmg）**，不上架 Mac App Store，因此 `macos/Runner/*.entitlements`
+**不开启 App Sandbox**。原因：沙箱会禁止应用启动捆绑的 `aria2c` 子进程（下载引擎
+无法启动），并把网络/文件访问限制在容器内（搜索抓取拿不到数据）。
 
-- `network.client`：搜索抓取与下载的出站连接
-- `network.server`：aria2 本地回环 JSON-RPC 监听
-- `files.user-selected.read-write`：用户选择的下载目录
-- `files.downloads.read-write`：默认下载目录写入
+entitlements 仅保留 Hardened Runtime 所需：
 
-在 App Sandbox 下，捆绑的 `aria2c` 必须与主程序使用**同一证书签名**，否则无法
-作为子进程启动。脚本在提供 `SIGN_IDENTITY` 时会先单独签名 `aria2c` 再签名 .app。
+- `cs.allow-jit`
+- `cs.disable-library-validation`：允许加载随包的 `libisar` 原生库（非本团队签名）
 
-### 公证（notarization）
+> App Sandbox 仅在上架 Mac App Store 时才需要；直接分发用 Developer ID + Hardened
+> Runtime + 公证即可。
 
-签名后分发前需公证：
+### 签名与公证（notarization）
+
+提供 `SIGN_IDENTITY` 时，脚本会以 Hardened Runtime（`--options runtime`）签名 sidecar
+与 .app。分发前公证：
 
 ```bash
 xcrun notarytool submit build/Hydro-1.0.0.dmg \
   --apple-id "you@example.com" --team-id "TEAMID" --password "<app-专用密码>" --wait
 xcrun stapler staple build/Hydro-1.0.0.dmg
 ```
+
+### 未签名/未公证的测试包（如 CI 产物）
+
+CI 默认产出**未签名**的 dmg。下载后系统会给 .app 及内部的 `aria2c` 打隔离标记，
+导致无法启动子进程。本机测试可手动去除隔离（拖入 `/Applications` 后属主为 root，
+需 `sudo`，否则内部的 `aria2c` 会报 Permission denied）：
+
+```bash
+sudo xattr -dr com.apple.quarantine /Applications/hydro.app
+```
+
+正式对外分发请务必签名 + 公证，不要让用户手动去隔离。
 
 ---
 
