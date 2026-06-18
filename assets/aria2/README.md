@@ -18,5 +18,14 @@
 
 来源：https://github.com/aria2/aria2/releases
 
-> 二进制体积较大且各平台不同，仓库内不纳入版本管理；正式集成时再随构建注入
-> 并加入各平台打包脚本。当前为占位说明文件。
+> 二进制体积较大且各平台不同，仓库内不纳入版本管理；由打包脚本在构建时注入。
+
+## 打包集成（阶段 6）
+
+打包脚本会把官方 aria2c 复制到「可执行文件同级 `aria2/`」位置：
+
+- Windows：`scripts/package_windows.ps1 -Aria2Path <aria2c.exe 路径>`
+- macOS：`ARIA2_PATH=<aria2c 路径> ./scripts/package_macos.sh`
+- CI：`.github/workflows/release.yml` 从官方渠道自动获取并捆绑
+
+详见 [docs/packaging.md](../../docs/packaging.md)。

@@ -9,6 +9,7 @@ import '../../../shared/widgets/soft_card.dart';
 import '../../../shared/widgets/soft_list_tile.dart';
 import '../application/download_settings_provider.dart';
 import '../application/proxy_provider.dart';
+import '../application/tray_settings_provider.dart';
 import 'widgets/proxy_settings_dialog.dart';
 
 /// 设置页。
@@ -99,6 +100,29 @@ class SettingsPage extends ConsumerWidget {
                 subtitle: subtitle,
                 trailing: Icon(Icons.chevron_right_rounded, color: c.inkMuted),
                 onTap: () => _editDownloadDir(context, ref, override),
+              );
+            },
+          ),
+          const SizedBox(height: HydroSpacing.xl),
+          const _SectionTitle('窗口'),
+          Builder(
+            builder: (context) {
+              final minimizeToTray = ref.watch(minimizeToTrayProvider);
+              return SoftListTile(
+                icon: Icons.minimize_rounded,
+                iconColor: c.coral,
+                title: '关闭时最小化到托盘',
+                subtitle: minimizeToTray
+                    ? '点关闭按钮时隐藏到系统托盘，后台继续下载'
+                    : '点关闭按钮时直接退出应用',
+                trailing: Switch(
+                  value: minimizeToTray,
+                  onChanged: (v) =>
+                      ref.read(minimizeToTrayProvider.notifier).set(v),
+                ),
+                onTap: () => ref
+                    .read(minimizeToTrayProvider.notifier)
+                    .set(!minimizeToTray),
               );
             },
           ),
