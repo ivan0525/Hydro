@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/app_exception.dart';
+import '../../../core/storage/models/favorite_entry.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/utils/formatters.dart';
@@ -13,6 +14,9 @@ import '../../../shared/widgets/pill_button.dart';
 import '../../../shared/widgets/skeleton_box.dart';
 import '../../../shared/widgets/soft_card.dart';
 import '../../download/application/download_providers.dart';
+import '../../download/data/download_history_repository.dart';
+import '../../library/application/library_providers.dart';
+import '../../library/data/favorites_repository.dart';
 import '../../search/application/search_providers.dart';
 import '../../search/domain/resource_detail.dart';
 import '../../settings/application/download_settings_provider.dart';
@@ -49,13 +53,13 @@ class DetailPage extends ConsumerWidget {
   }
 }
 
-class _DetailContent extends StatelessWidget {
+class _DetailContent extends ConsumerWidget {
   const _DetailContent({required this.detail});
 
   final ResourceDetail detail;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.hydro;
     final theme = Theme.of(context);
 
@@ -111,6 +115,8 @@ class _DetailContent extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(width: HydroSpacing.sm),
+              _FavoriteButton(detail: detail),
             ],
           ),
         ),
@@ -228,7 +234,13 @@ class _MagnetTile extends ConsumerWidget {
       final dir = await ref.read(effectiveDownloadDirProvider.future);
       final engine = ref.read(downloadEngineProvider);
       await engine.start();
-      await engine.addMagnet(magnet, saveDir: dir);
+      final gid = await engine.addMagnet(magnet, saveDir: dir);
+      await ref.read(downloadHistoryRepositoryProvider).recordAdded(
+            gid: gid,
+            name: magnet,
+            source: magnet,
+            saveDir: dir,
+          );
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('已发送到下载队列，可在「下载」页查看')),
@@ -238,6 +250,62 @@ class _MagnetTile extends ConsumerWidget {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(e.message)));
     }
+  }
+}
+
+/// 收藏切换按钮：心形图标，已收藏为珊瑚红实心，未收藏为描边。
+class _FavoriteButton extends ConsumerWidget {
+  const _FavoriteButton({required this.detail});
+
+  final ResourceDetail detail;
+
+  /// 选取最优磁力用于收藏（优先高清，其次第一条）。
+  String? _bestMagnet() {
+    if (detail.magnets.isEmpty) return null;
+    final hd = detail.magnets.where((m) => m.isHd);
+    return (hd.isNotEmpty ? hd.first : detail.magnets.first).magnet;
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.hydro;
+    final isFav = ref.watch(isFavoriteProvider(detail.id));
+
+    return IconButton(
+      tooltip: isFav ? '取消收藏' : '收藏',
+      icon: Icon(
+        isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+        color: isFav ? c.coral : c.inkMuted,
+      ),
+      onPressed: () => _toggle(context, ref, isFav),
+    );
+  }
+
+  Future<void> _toggle(
+    BuildContext context,
+    WidgetRef ref,
+    bool isFav,
+  ) async {
+    final repo = ref.read(favoritesRepositoryProvider);
+    if (isFav) {
+      await repo.removeByResourceId(detail.id);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('已取消收藏')));
+      return;
+    }
+    final entry = FavoriteEntry()
+      ..resourceId = detail.id
+      ..title = detail.title
+      ..coverUrl = detail.coverUrl
+      ..source = detail.source
+      ..magnet = _bestMagnet() ?? ''
+      ..sizeBytes = detail.sizeBytes
+      ..savedAt = DateTime.now();
+    await repo.add(entry);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('已加入收藏')));
   }
 }
 

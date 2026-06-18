@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:path_provider/path_provider.dart';
+
 import '../../../../core/errors/app_exception.dart';
 
 /// 负责 aria2c sidecar 子进程的生命周期管理。
@@ -48,6 +50,7 @@ class Aria2ProcessManager {
 
   Future<void> _spawn() async {
     final binary = await _resolveBinary();
+    final sessionFile = await _resolveSessionFile();
     final args = <String>[
       '--enable-rpc',
       '--rpc-listen-all=false',
@@ -57,6 +60,12 @@ class Aria2ProcessManager {
       '--bt-save-metadata=true',
       '--rpc-save-upload-metadata=false',
       '--auto-save-interval=5',
+      // 会话持久化：周期与退出时写盘，重启时载入以恢复未完成任务。
+      '--save-session=$sessionFile',
+      '--save-session-interval=10',
+      '--force-save=true',
+      // 仅当会话文件已存在时载入，避免首次启动因文件缺失而报错。
+      if (await File(sessionFile).exists()) '--input-file=$sessionFile',
     ];
 
     final Process process;
@@ -124,6 +133,13 @@ class Aria2ProcessManager {
         '${Platform.pathSeparator}$exeName');
     if (await bundled.exists()) return bundled.path;
     return exeName == 'aria2c.exe' ? exeName : 'aria2c';
+  }
+
+  /// 解析 aria2 会话文件路径（应用支持目录下 `aria2.session`），并确保父目录存在。
+  Future<String> _resolveSessionFile() async {
+    final dir = await getApplicationSupportDirectory();
+    if (!await dir.exists()) await dir.create(recursive: true);
+    return '${dir.path}${Platform.pathSeparator}aria2.session';
   }
 
   /// 绑定回环 0 端口以拿到一个空闲端口，随后立即释放供 aria2c 使用。

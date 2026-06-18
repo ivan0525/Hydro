@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/app_exception.dart';
+import '../data/search_history_repository.dart';
 import 'search_providers.dart';
 import 'search_state.dart';
 
@@ -25,6 +28,10 @@ class SearchController extends Notifier<SearchState> {
         page: 1,
         hasMore: result.hasMore,
       );
+      // 记录搜索历史（去重；失败不影响搜索结果展示）。
+      unawaited(ref
+          .read(searchHistoryRepositoryProvider)
+          .record(trimmed, result.items.length));
     } on AppException catch (e) {
       state = SearchState(
         status: SearchStatus.error,

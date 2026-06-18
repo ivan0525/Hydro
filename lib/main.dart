@@ -5,6 +5,10 @@ import 'package:window_manager/window_manager.dart';
 
 import 'app.dart';
 import 'core/config/app_config.dart';
+import 'core/notifications/notification_provider.dart';
+import 'core/notifications/notification_service.dart';
+import 'core/storage/app_database.dart';
+import 'core/storage/isar_storage_service.dart';
 import 'core/storage/preferences.dart';
 
 /// 应用入口。
@@ -32,10 +36,22 @@ Future<void> main() async {
   // 加载本地配置（如主题模式），注入到 Riverpod 供同步读取。
   final prefs = await SharedPreferences.getInstance();
 
+  // 打开本地数据库（搜索历史/收藏/下载历史）。
+  final storage = IsarStorageService();
+  await storage.init();
+
+  // 初始化系统通知（下载完成提醒）。
+  final notifications = NotificationService();
+  await notifications.init();
+
   // ProviderScope 是 Riverpod 的根容器，承载全局状态。
   runApp(
     ProviderScope(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        isarProvider.overrideWithValue(storage.isar),
+        notificationServiceProvider.overrideWithValue(notifications),
+      ],
       child: const HydroApp(),
     ),
   );
