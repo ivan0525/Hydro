@@ -90,10 +90,11 @@ xcrun stapler staple build/Hydro-1.0.0.dmg
 ### 未签名/未公证的测试包（如 CI 产物）
 
 CI 默认产出**未签名**的 dmg。下载后系统会给 .app 及内部的 `aria2c` 打隔离标记，
-导致无法启动子进程。本机测试可手动去除隔离：
+导致无法启动子进程。本机测试可手动去除隔离（拖入 `/Applications` 后属主为 root，
+需 `sudo`，否则内部的 `aria2c` 会报 Permission denied）：
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/hydro.app
+sudo xattr -dr com.apple.quarantine /Applications/hydro.app
 ```
 
 正式对外分发请务必签名 + 公证，不要让用户手动去隔离。
