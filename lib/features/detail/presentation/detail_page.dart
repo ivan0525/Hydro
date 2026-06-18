@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../shared/layout/page_scaffold.dart';
 import '../../../shared/widgets/empty_state.dart';
 
 /// 资源详情页（阶段 3 展示封面、标签、样例图与磁力链接列表）。
@@ -11,8 +13,9 @@ class DetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('资源详情')),
+    return PageScaffold(
+      title: '资源详情',
+      onBack: () => context.pop(),
       body: EmptyState(
         icon: Icons.description_outlined,
         title: '详情占位',

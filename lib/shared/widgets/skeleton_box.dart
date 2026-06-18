@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_colors.dart';
+
 /// 骨架屏占位块，带循环呼吸动画（加载列表 / 详情时使用）。
 ///
 /// 自带 [AnimationController]，无需额外依赖第三方 shimmer 库。
@@ -34,7 +36,7 @@ class _SkeletonBoxState extends State<SkeletonBox>
 
   @override
   Widget build(BuildContext context) {
-    final base = Theme.of(context).colorScheme.surfaceContainerHighest;
+    final base = context.hydro.surfaceMuted;
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, _) {
