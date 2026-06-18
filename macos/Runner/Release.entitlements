@@ -5,10 +5,9 @@
 	<!--
 	  采用直接分发（dmg / Developer ID + 公证），不开启 App Sandbox：
 	  沙箱会阻止应用启动捆绑的 aria2c 子进程并限制网络/文件访问。
-	  以下为 Hardened Runtime 下加载内置原生库（libisar）与运行 sidecar 所需。
+	  以下为 Hardened Runtime 下加载内置原生库（libisar）所需；release 为 AOT，
+	  无需 cs.allow-jit（仅 Debug 的 Dart VM JIT 需要）。
 	-->
-	<key>com.apple.security.cs.allow-jit</key>
-	<true/>
 	<key>com.apple.security.cs.disable-library-validation</key>
 	<true/>
 </dict>
