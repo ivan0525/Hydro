@@ -27,6 +27,9 @@ class ResourceDetail {
     required this.title,
     required this.coverUrl,
     this.releaseDate,
+    this.description,
+    this.sizeBytes,
+    this.source,
     this.tags = const [],
     this.sampleImages = const [],
     this.magnets = const [],
@@ -36,6 +39,15 @@ class ResourceDetail {
   final String title;
   final String coverUrl;
   final DateTime? releaseDate;
+
+  /// 资源简介 / 描述（站点提供时）。
+  final String? description;
+
+  /// 资源体积（字节，缺失时为 null）。
+  final int? sizeBytes;
+
+  /// 来源站点标识。
+  final String? source;
 
   /// 标签 / 分类。
   final List<String> tags;
