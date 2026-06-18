@@ -105,6 +105,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             AppRoutes.detailName,
             pathParameters: {'id': id},
           ),
+          onRetryMore: () =>
+              ref.read(searchControllerProvider.notifier).loadMore(),
         );
     }
   }
@@ -154,11 +156,13 @@ class _ResultList extends StatelessWidget {
     required this.state,
     required this.scrollController,
     required this.onTapItem,
+    required this.onRetryMore,
   });
 
   final SearchState state;
   final ScrollController scrollController;
   final ValueChanged<String> onTapItem;
+  final VoidCallback onRetryMore;
 
   @override
   Widget build(BuildContext context) {
@@ -174,28 +178,48 @@ class _ResultList extends StatelessWidget {
           final item = items[index];
           return ResultCard(item: item, onTap: () => onTapItem(item.id));
         }
-        // 末尾：根据状态显示加载中 / 已到底。
+        // 末尾：加载更多失败 > 加载中 > 已到底。
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: HydroSpacing.lg),
-          child: Center(
-            child: state.status == SearchStatus.loadingMore
-                ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2.5),
-                  )
-                : state.hasMore
-                    ? const SizedBox.shrink()
-                    : Text(
-                        '已显示全部 ${items.length} 条结果',
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodySmall
-                            ?.copyWith(color: c.inkMuted),
-                      ),
-          ),
+          child: Center(child: _buildFooter(context, c, items.length)),
         );
       },
+    );
+  }
+
+  /// 底部状态：加载更多出错（可重试）> 加载中 > 已到底。
+  Widget _buildFooter(BuildContext context, HydroColors c, int count) {
+    final theme = Theme.of(context);
+    if (state.status != SearchStatus.loadingMore && state.error != null) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            state.error!,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(color: c.coral),
+          ),
+          const SizedBox(height: HydroSpacing.sm),
+          PillButton(
+            label: '重试',
+            icon: Icons.refresh_rounded,
+            color: c.surfaceMuted,
+            onPressed: onRetryMore,
+          ),
+        ],
+      );
+    }
+    if (state.status == SearchStatus.loadingMore) {
+      return const SizedBox(
+        width: 22,
+        height: 22,
+        child: CircularProgressIndicator(strokeWidth: 2.5),
+      );
+    }
+    if (state.hasMore) return const SizedBox.shrink();
+    return Text(
+      '已显示全部 $count 条结果',
+      style: theme.textTheme.bodySmall?.copyWith(color: c.inkMuted),
     );
   }
 }

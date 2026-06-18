@@ -89,9 +89,12 @@ class HttpClientFactory {
         }
         adapter.createHttpClient = () {
           final client = HttpClient();
+          final address = InternetAddress.tryParse(host);
+          if (address == null) {
+            throw ProxyException('SOCKS5 代理主机需为 IP 地址：$proxy');
+          }
           SocksTCPClient.assignToHttpClient(client, [
-            ProxySettings(InternetAddress(host, type: InternetAddressType.unix),
-                port),
+            ProxySettings(address, port),
           ]);
           client.badCertificateCallback = (_, _, _) => true;
           return client;
