@@ -1,6 +1,7 @@
 name: Release
 
-# 在推送 v* 标签或手动触发时，构建 Windows 安装包与 macOS dmg 并上传为构建产物。
+# 在推送 v* 标签时，构建 Windows 安装包与 macOS dmg，并创建 GitHub Release 附上产物。
+# 手动触发（workflow_dispatch）仅构建并上传临时构建产物，不创建 Release。
 # 说明：CI 从 aria2 官方渠道获取 aria2c 二进制并捆绑到「可执行文件同级 aria2/」，
 # 与运行时定位逻辑一致（见 aria2_process_manager.dart）。
 on:
@@ -8,6 +9,9 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 env:
   FLUTTER_VERSION: '3.44.2'
@@ -67,3 +71,18 @@ jobs:
         with:
           name: hydro-macos-dmg
           path: build/*.dmg
+
+  release:
+    needs: [build-windows, build-macos]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - name: 下载构建产物
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - name: 创建 GitHub Release 并附上安装包
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/**/*
+          generate_release_notes: true
