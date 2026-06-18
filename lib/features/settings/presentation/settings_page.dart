@@ -7,6 +7,7 @@ import '../../../core/theme/theme_provider.dart';
 import '../../../shared/layout/page_scaffold.dart';
 import '../../../shared/widgets/soft_card.dart';
 import '../../../shared/widgets/soft_list_tile.dart';
+import '../application/download_settings_provider.dart';
 import '../application/proxy_provider.dart';
 import 'widgets/proxy_settings_dialog.dart';
 
@@ -81,18 +82,67 @@ class SettingsPage extends ConsumerWidget {
           ),
           const SizedBox(height: HydroSpacing.md),
           const _SectionTitle('下载'),
-          SoftListTile(
-            icon: Icons.folder_open_rounded,
-            iconColor: c.mint,
-            title: '默认下载目录',
-            subtitle: '阶段 4 接入：选择目录并传递给 aria2',
-            trailing: Icon(Icons.chevron_right_rounded, color: c.inkMuted),
-            onTap: () {},
+          Consumer(
+            builder: (context, ref, _) {
+              final override = ref.watch(downloadDirOverrideProvider);
+              final effective = ref.watch(effectiveDownloadDirProvider);
+              final subtitle = override.isNotEmpty
+                  ? override
+                  : effective.maybeWhen(
+                      data: (d) => '默认：$d',
+                      orElse: () => '默认系统下载目录下的 Hydro',
+                    );
+              return SoftListTile(
+                icon: Icons.folder_open_rounded,
+                iconColor: c.mint,
+                title: '下载目录',
+                subtitle: subtitle,
+                trailing: Icon(Icons.chevron_right_rounded, color: c.inkMuted),
+                onTap: () => _editDownloadDir(context, ref, override),
+              );
+            },
           ),
         ],
       ),
     );
   }
+}
+
+Future<void> _editDownloadDir(
+  BuildContext context,
+  WidgetRef ref,
+  String current,
+) async {
+  final controller = TextEditingController(text: current);
+  final result = await showDialog<String?>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('下载目录'),
+      content: TextField(
+        controller: controller,
+        autofocus: true,
+        decoration: const InputDecoration(
+          hintText: '留空使用默认（系统下载/Hydro）',
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: const Text('取消'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(''),
+          child: const Text('恢复默认'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
+          child: const Text('保存'),
+        ),
+      ],
+    ),
+  );
+  if (result == null) return;
+  ref.read(downloadDirOverrideProvider.notifier).setDir(result);
 }
 
 class _SectionTitle extends StatelessWidget {

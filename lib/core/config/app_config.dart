@@ -15,12 +15,4 @@ class AppConfig {
 
   /// 最小窗口尺寸，防止响应式布局在过窄时崩坏。
   static const Size minWindowSize = Size(960, 600);
-
-  // ---- aria2 sidecar 默认参数（阶段 4 启动子进程时使用）----
-
-  /// aria2 JSON-RPC 监听端口。
-  static const int aria2RpcPort = 6810;
-
-  /// aria2 JSON-RPC 鉴权密钥占位（运行时应随机生成，勿硬编码真实密钥）。
-  static const String aria2RpcSecretEnvKey = 'HYDRO_ARIA2_SECRET';
 }
