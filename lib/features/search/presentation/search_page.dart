@@ -11,6 +11,7 @@ import '../../../shared/widgets/pill_button.dart';
 import '../../../shared/widgets/skeleton_box.dart';
 import '../../../shared/widgets/soft_card.dart';
 import '../application/search_controller.dart';
+import '../application/search_providers.dart';
 import '../application/search_state.dart';
 import 'widgets/result_card.dart';
 
@@ -55,6 +56,11 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     ref.read(searchControllerProvider.notifier).search(value);
   }
 
+  void _searchKeyword(String keyword) {
+    _controller.text = keyword;
+    _submit(keyword);
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(searchControllerProvider);
@@ -70,11 +76,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   Widget _buildBody(SearchState state) {
     switch (state.status) {
       case SearchStatus.idle:
-        return const EmptyState(
-          icon: Icons.travel_explore,
-          title: '开始搜索',
-          description: '输入关键词（如 mnist、wikipedia）检索学术数据集磁力资源',
-        );
+        return _IdleView(onSearch: _searchKeyword);
       case SearchStatus.loading:
         return const _ResultSkeletonList();
       case SearchStatus.error:
@@ -109,6 +111,61 @@ class _SearchPageState extends ConsumerState<SearchPage> {
               ref.read(searchControllerProvider.notifier).loadMore(),
         );
     }
+  }
+}
+
+/// 空闲态：无搜索历史时显示引导空态，有历史时在上方展示「最近搜索」胶囊。
+class _IdleView extends ConsumerWidget {
+  const _IdleView({required this.onSearch});
+
+  final ValueChanged<String> onSearch;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final recent = ref.watch(recentSearchesProvider).value ?? const [];
+    const empty = EmptyState(
+      icon: Icons.travel_explore,
+      title: '开始搜索',
+      description: '输入关键词（如 mnist、wikipedia）检索学术数据集磁力资源',
+    );
+    if (recent.isEmpty) return empty;
+
+    final c = context.hydro;
+    final theme = Theme.of(context);
+    return ListView(
+      children: [
+        Row(
+          children: [
+            Icon(Icons.history_rounded, size: 18, color: c.inkMuted),
+            const SizedBox(width: HydroSpacing.sm),
+            Text(
+              '最近搜索',
+              style: theme.textTheme.titleSmall
+                  ?.copyWith(color: c.inkMuted, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+        const SizedBox(height: HydroSpacing.md),
+        Wrap(
+          spacing: HydroSpacing.sm,
+          runSpacing: HydroSpacing.sm,
+          children: [
+            for (final entry in recent)
+              ActionChip(
+                label: Text(entry.keyword),
+                avatar: Icon(Icons.north_east_rounded, size: 16, color: c.sky),
+                backgroundColor: c.surfaceMuted,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(HydroRadius.pill),
+                ),
+                onPressed: () => onSearch(entry.keyword),
+              ),
+          ],
+        ),
+        const SizedBox(height: HydroSpacing.xxl),
+        const Center(child: empty),
+      ],
+    );
   }
 }
 

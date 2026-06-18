@@ -12,6 +12,7 @@ import '../../../shared/widgets/progress_ring.dart';
 import '../../../shared/widgets/soft_card.dart';
 import '../../settings/application/download_settings_provider.dart';
 import '../application/download_providers.dart';
+import '../data/download_history_repository.dart';
 import '../domain/download_task.dart';
 import 'widgets/download_task_card.dart';
 
@@ -23,6 +24,8 @@ class DownloadPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tasksAsync = ref.watch(downloadTasksProvider);
+    // 建立下载历史同步与完成通知监听（与下载页同生命周期）。
+    ref.watch(downloadHistorySyncProvider);
 
     return PageScaffold(
       title: '下载管理',
@@ -174,7 +177,13 @@ class _TaskList extends ConsumerWidget {
     try {
       final dir = await ref.read(effectiveDownloadDirProvider.future);
       final engine = ref.read(downloadEngineProvider);
-      await engine.addMagnet(magnet, saveDir: dir);
+      final gid = await engine.addMagnet(magnet, saveDir: dir);
+      await ref.read(downloadHistoryRepositoryProvider).recordAdded(
+            gid: gid,
+            name: magnet,
+            source: magnet,
+            saveDir: dir,
+          );
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('已添加到下载队列')),

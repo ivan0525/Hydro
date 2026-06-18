@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/http_client.dart';
 import '../../../core/network/network_client.dart';
+import '../../../core/storage/models/search_history_entry.dart';
 import '../../settings/application/proxy_provider.dart';
 import '../data/scrapers/academic_torrents_scraper.dart';
 import '../data/scrapers/academic_torrents_source.dart';
+import '../data/search_history_repository.dart';
 import '../data/search_repository.dart';
 import '../data/site_scraper.dart';
 import '../domain/resource_detail.dart';
@@ -42,4 +44,13 @@ final searchRepositoryProvider = Provider<SearchRepository>((ref) {
 final resourceDetailProvider =
     FutureProvider.family<ResourceDetail, String>((ref, id) {
   return ref.watch(searchRepositoryProvider).detail(id);
+});
+
+/// 最近搜索关键词（随历史变更自动刷新）。
+final recentSearchesProvider =
+    StreamProvider<List<SearchHistoryEntry>>((ref) async* {
+  final repo = ref.watch(searchHistoryRepositoryProvider);
+  await for (final _ in repo.watch()) {
+    yield await repo.recent();
+  }
 });

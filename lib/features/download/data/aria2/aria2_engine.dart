@@ -66,6 +66,12 @@ class Aria2Engine implements DownloadEngine {
     throw DownloadException('aria2 RPC 启动后无法连接', cause: lastError);
   }
 
+  /// 最近一次轮询得到的任务快照。
+  List<DownloadTask> get currentTasks => _latest;
+
+  /// 立即拉取一次任务快照（供启动后的恢复流程使用）。
+  Future<void> refresh() => _poll();
+
   void _startPolling() {
     _pollTimer?.cancel();
     _pollTimer = Timer.periodic(pollInterval, (_) => _poll());
