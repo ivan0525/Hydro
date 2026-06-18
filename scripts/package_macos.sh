@@ -81,16 +81,18 @@ else
   echo "警告：未提供 SIGN_IDENTITY，使用 ad-hoc 签名（分发前必须正式签名+公证）" >&2
 fi
 echo "==> codesign（自内向外：libs → aria2c → .app），身份：$CODESIGN_ID"
+# 注：用 ${arr[@]+"${arr[@]}"} 形式展开，兼容 macOS 自带 bash 3.2——其在
+# set -u 下把空数组 "${arr[@]}" 视为未绑定变量而报错中止。
 if [[ -d "$ARIA2_DIR/libs" ]]; then
   find "$ARIA2_DIR/libs" -name '*.dylib' -print0 |
     while IFS= read -r -d '' lib; do
-      codesign --force "${RUNTIME_OPTS[@]}" --sign "$CODESIGN_ID" "$lib"
+      codesign --force ${RUNTIME_OPTS[@]+"${RUNTIME_OPTS[@]}"} --sign "$CODESIGN_ID" "$lib"
     done
 fi
 if [[ -f "$ARIA2_DIR/aria2c" ]]; then
-  codesign --force "${RUNTIME_OPTS[@]}" --sign "$CODESIGN_ID" "$ARIA2_DIR/aria2c"
+  codesign --force ${RUNTIME_OPTS[@]+"${RUNTIME_OPTS[@]}"} --sign "$CODESIGN_ID" "$ARIA2_DIR/aria2c"
 fi
-codesign --force "${RUNTIME_OPTS[@]}" \
+codesign --force ${RUNTIME_OPTS[@]+"${RUNTIME_OPTS[@]}"} \
   --entitlements "$REPO_ROOT/macos/Runner/Release.entitlements" \
   --sign "$CODESIGN_ID" "$APP_PATH"
 if [[ -n "$SIGN_IDENTITY" ]]; then
