@@ -159,11 +159,14 @@ class Aria2Engine implements DownloadEngine {
 
     if (deleteFiles) {
       for (final path in filePaths) {
-        try {
-          final file = File(path);
-          if (await file.exists()) await file.delete();
-        } on FileSystemException {
-          // 文件可能已被占用或删除，尽力而为。
+        // 同时清理 aria2 为每个文件生成的 `.aria2` 断点续传控制文件。
+        for (final target in <String>[path, '$path.aria2']) {
+          try {
+            final file = File(target);
+            if (await file.exists()) await file.delete();
+          } on FileSystemException {
+            // 文件可能已被占用或删除，尽力而为。
+          }
         }
       }
     }
