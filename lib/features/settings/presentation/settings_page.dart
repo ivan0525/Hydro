@@ -1,76 +1,88 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/theme_provider.dart';
+import '../../../shared/layout/page_scaffold.dart';
+import '../../../shared/widgets/soft_card.dart';
+import '../../../shared/widgets/soft_list_tile.dart';
 
 /// 设置页。
 ///
-/// 主题切换已可用；代理与下载目录为占位（阶段 2/3 接入持久化与生效逻辑）。
+/// 主题切换已可用且持久化；代理与下载目录为占位（阶段 3/4 接入生效逻辑）。
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('设置')),
+    final c = context.hydro;
+
+    return PageScaffold(
+      title: '设置',
+      subtitle: '外观、网络与下载偏好',
       body: ListView(
-        padding: const EdgeInsets.all(16),
         children: [
-          _SectionTitle('外观'),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('主题模式'),
-                  const SizedBox(height: 12),
-                  SegmentedButton<ThemeMode>(
-                    segments: const [
-                      ButtonSegment(
-                        value: ThemeMode.system,
-                        label: Text('跟随系统'),
-                        icon: Icon(Icons.brightness_auto),
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.light,
-                        label: Text('亮色'),
-                        icon: Icon(Icons.light_mode),
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.dark,
-                        label: Text('暗色'),
-                        icon: Icon(Icons.dark_mode),
-                      ),
-                    ],
-                    selected: {themeMode},
-                    onSelectionChanged: (selection) =>
-                        ref.read(themeModeProvider.notifier).set(selection.first),
-                  ),
-                ],
-              ),
+          const _SectionTitle('外观'),
+          SoftCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '主题模式',
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: HydroSpacing.md),
+                SegmentedButton<ThemeMode>(
+                  segments: const [
+                    ButtonSegment(
+                      value: ThemeMode.system,
+                      label: Text('跟随系统'),
+                      icon: Icon(Icons.brightness_auto),
+                    ),
+                    ButtonSegment(
+                      value: ThemeMode.light,
+                      label: Text('亮色'),
+                      icon: Icon(Icons.light_mode),
+                    ),
+                    ButtonSegment(
+                      value: ThemeMode.dark,
+                      label: Text('暗色'),
+                      icon: Icon(Icons.dark_mode),
+                    ),
+                  ],
+                  selected: {themeMode},
+                  showSelectedIcon: false,
+                  onSelectionChanged: (selection) => ref
+                      .read(themeModeProvider.notifier)
+                      .set(selection.first),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 16),
-          _SectionTitle('网络代理'),
-          const Card(
-            child: ListTile(
-              leading: Icon(Icons.vpn_lock),
-              title: Text('代理设置'),
-              subtitle: Text('阶段 3 接入：HTTP / SOCKS5 代理与持久化'),
-              trailing: Icon(Icons.chevron_right),
-            ),
+          const SizedBox(height: HydroSpacing.xl),
+          const _SectionTitle('网络代理'),
+          SoftListTile(
+            icon: Icons.vpn_lock_rounded,
+            iconColor: c.sky,
+            title: '代理设置',
+            subtitle: '阶段 3 接入：HTTP/HTTPS 代理与持久化（SOCKS5 规划中）',
+            trailing: Icon(Icons.chevron_right_rounded, color: c.inkMuted),
+            onTap: () {},
           ),
-          const SizedBox(height: 16),
-          _SectionTitle('下载'),
-          const Card(
-            child: ListTile(
-              leading: Icon(Icons.folder_open),
-              title: Text('默认下载目录'),
-              subtitle: Text('阶段 4 接入：选择目录并传递给 aria2'),
-              trailing: Icon(Icons.chevron_right),
-            ),
+          const SizedBox(height: HydroSpacing.md),
+          const _SectionTitle('下载'),
+          SoftListTile(
+            icon: Icons.folder_open_rounded,
+            iconColor: c.mint,
+            title: '默认下载目录',
+            subtitle: '阶段 4 接入：选择目录并传递给 aria2',
+            trailing: Icon(Icons.chevron_right_rounded, color: c.inkMuted),
+            onTap: () {},
           ),
         ],
       ),
@@ -85,13 +97,15 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.hydro;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8, left: 4),
+      padding: const EdgeInsets.only(bottom: HydroSpacing.md, left: 4),
       child: Text(
         text,
-        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              color: Theme.of(context).colorScheme.primary,
-            ),
+        style: Theme.of(context)
+            .textTheme
+            .titleSmall
+            ?.copyWith(color: c.inkMuted, fontWeight: FontWeight.w600),
       ),
     );
   }
