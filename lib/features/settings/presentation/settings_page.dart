@@ -26,7 +26,6 @@ class SettingsPage extends ConsumerWidget {
 
     return PageScaffold(
       title: '设置',
-      subtitle: '外观、网络与下载偏好',
       body: ListView(
         children: [
           const _SectionTitle('外观'),
@@ -36,10 +35,9 @@ class SettingsPage extends ConsumerWidget {
               children: [
                 Text(
                   '主题模式',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 const SizedBox(height: HydroSpacing.md),
                 SegmentedButton<ThemeMode>(
@@ -62,9 +60,8 @@ class SettingsPage extends ConsumerWidget {
                   ],
                   selected: {themeMode},
                   showSelectedIcon: false,
-                  onSelectionChanged: (selection) => ref
-                      .read(themeModeProvider.notifier)
-                      .set(selection.first),
+                  onSelectionChanged: (selection) =>
+                      ref.read(themeModeProvider.notifier).set(selection.first),
                 ),
               ],
             ),
@@ -145,9 +142,7 @@ Future<void> _editDownloadDir(
       content: TextField(
         controller: controller,
         autofocus: true,
-        decoration: const InputDecoration(
-          hintText: '留空使用默认（系统下载/Hydro）',
-        ),
+        decoration: const InputDecoration(hintText: '留空使用默认（系统下载/Hydro）'),
       ),
       actions: [
         TextButton(
@@ -181,10 +176,10 @@ class _SectionTitle extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: HydroSpacing.md, left: 4),
       child: Text(
         text,
-        style: Theme.of(context)
-            .textTheme
-            .titleSmall
-            ?.copyWith(color: c.inkMuted, fontWeight: FontWeight.w600),
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+          color: c.inkMuted,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }

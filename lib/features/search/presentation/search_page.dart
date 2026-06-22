@@ -67,7 +67,6 @@ class _SearchPageState extends ConsumerState<SearchPage> {
 
     return PageScaffold(
       title: '资源搜索',
-      subtitle: '聚合 Academic Torrents 等合法磁力源',
       belowHeader: _SearchField(controller: _controller, onSubmitted: _submit),
       body: _buildBody(state),
     );
@@ -140,8 +139,10 @@ class _IdleView extends ConsumerWidget {
             const SizedBox(width: HydroSpacing.sm),
             Text(
               '最近搜索',
-              style: theme.textTheme.titleSmall
-                  ?.copyWith(color: c.inkMuted, fontWeight: FontWeight.w600),
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: c.inkMuted,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
         ),
@@ -295,7 +296,11 @@ class _ResultSkeletonList extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: const [
-            SkeletonBox(width: 64, height: 64, borderRadius: HydroRadius.medium),
+            SkeletonBox(
+              width: 64,
+              height: 64,
+              borderRadius: HydroRadius.medium,
+            ),
             SizedBox(width: HydroSpacing.lg),
             Expanded(
               child: Column(

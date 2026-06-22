@@ -29,7 +29,6 @@ class DownloadPage extends ConsumerWidget {
 
     return PageScaffold(
       title: '下载管理',
-      subtitle: '实时进度、速度与任务控制',
       body: tasksAsync.when(
         loading: () => const _EngineStarting(),
         error: (e, _) => _EngineError(error: e),
@@ -47,8 +46,9 @@ class _TaskList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final speed = ref.watch(globalDownloadSpeedProvider);
-    final visible =
-        tasks.where((t) => t.status != DownloadStatus.removed).toList();
+    final visible = tasks
+        .where((t) => t.status != DownloadStatus.removed)
+        .toList();
 
     return ListView(
       children: [
@@ -121,12 +121,15 @@ class _TaskList extends ConsumerWidget {
     if (result == null) return;
     final engine = ref.read(downloadEngineProvider);
     try {
-      await engine.remove(task.gid,
-          deleteFiles: result == _DeleteChoice.withFiles);
+      await engine.remove(
+        task.gid,
+        deleteFiles: result == _DeleteChoice.withFiles,
+      );
     } on AppException catch (e) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.message)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
@@ -160,9 +163,9 @@ class _TaskList extends ConsumerWidget {
     if (magnet == null || magnet.isEmpty) return;
     if (!magnet.startsWith('magnet:')) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('请输入有效的 magnet: 链接')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('请输入有效的 magnet: 链接')));
       return;
     }
     if (!context.mounted) return;
@@ -178,20 +181,18 @@ class _TaskList extends ConsumerWidget {
       final dir = await ref.read(effectiveDownloadDirProvider.future);
       final engine = ref.read(downloadEngineProvider);
       final gid = await engine.addMagnet(magnet, saveDir: dir);
-      await ref.read(downloadHistoryRepositoryProvider).recordAdded(
-            gid: gid,
-            name: magnet,
-            source: magnet,
-            saveDir: dir,
-          );
+      await ref
+          .read(downloadHistoryRepositoryProvider)
+          .recordAdded(gid: gid, name: magnet, source: magnet, saveDir: dir);
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('已添加到下载队列')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('已添加到下载队列')));
     } on AppException catch (e) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.message)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 }
@@ -211,7 +212,9 @@ class _GlobalSpeedCard extends StatelessWidget {
     final theme = Theme.of(context);
     final formatted = Formatters.speed(speed);
     final spaceIndex = formatted.lastIndexOf(' ');
-    final value = spaceIndex > 0 ? formatted.substring(0, spaceIndex) : formatted;
+    final value = spaceIndex > 0
+        ? formatted.substring(0, spaceIndex)
+        : formatted;
     final unit = spaceIndex > 0 ? formatted.substring(spaceIndex + 1) : '';
 
     return SoftCard(
@@ -223,21 +226,25 @@ class _GlobalSpeedCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('全局速度 · $taskCount 个任务',
-                  style: theme.textTheme.bodyMedium?.copyWith(color: c.inkMuted)),
+              Text(
+                '全局速度 · $taskCount 个任务',
+                style: theme.textTheme.bodyMedium?.copyWith(color: c.inkMuted),
+              ),
               const SizedBox(height: 2),
               Text.rich(
                 TextSpan(
                   children: [
                     TextSpan(
                       text: '$value ',
-                      style: theme.textTheme.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.w700),
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     TextSpan(
                       text: unit,
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(color: c.inkMuted),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: c.inkMuted,
+                      ),
                     ),
                   ],
                 ),
@@ -278,8 +285,7 @@ class _EngineStarting extends StatelessWidget {
         children: [
           const CircularProgressIndicator(),
           const SizedBox(height: HydroSpacing.lg),
-          Text('正在启动下载引擎（aria2）…',
-              style: TextStyle(color: c.inkMuted)),
+          Text('正在启动下载引擎（aria2）…', style: TextStyle(color: c.inkMuted)),
         ],
       ),
     );

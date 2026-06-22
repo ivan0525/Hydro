@@ -41,7 +41,7 @@ final GoRouter appRouter = GoRouter(
                 GoRoute(
                   path: 'detail/:id',
                   name: AppRoutes.detailName,
-                  pageBuilder: (context, state) => _fadeThroughPage(
+                  pageBuilder: (context, state) => _slidePage(
                     key: state.pageKey,
                     child:
                         DetailPage(resourceId: state.pathParameters['id'] ?? ''),
@@ -83,32 +83,29 @@ final GoRouter appRouter = GoRouter(
   ),
 );
 
-/// 轻量「淡入 + 轻微上移」转场：替代桌面端默认 zoom/slide 转场，
-/// 进出更快更顺，避免点击资源进详情时的拖影感。
-CustomTransitionPage<void> _fadeThroughPage({
+/// 平滑的「从右侧滑入」转场：替代桌面端默认 zoom/slide 转场，
+/// 也避免了透明渐变带来的「残影」与卡顿感，保证动画自然流畅。
+CustomTransitionPage<void> _slidePage({
   required LocalKey key,
   required Widget child,
 }) {
   return CustomTransitionPage<void>(
     key: key,
     child: child,
-    transitionDuration: const Duration(milliseconds: 200),
-    reverseTransitionDuration: const Duration(milliseconds: 160),
+    transitionDuration: const Duration(milliseconds: 250),
+    reverseTransitionDuration: const Duration(milliseconds: 250),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       final curved = CurvedAnimation(
         parent: animation,
-        curve: Curves.easeOutCubic,
-        reverseCurve: Curves.easeInCubic,
+        curve: Curves.fastOutSlowIn,
+        reverseCurve: Curves.fastOutSlowIn,
       );
-      return FadeTransition(
-        opacity: curved,
-        child: SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0, 0.02),
-            end: Offset.zero,
-          ).animate(curved),
-          child: child,
-        ),
+      return SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(1.0, 0.0),
+          end: Offset.zero,
+        ).animate(curved),
+        child: child,
       );
     },
   );

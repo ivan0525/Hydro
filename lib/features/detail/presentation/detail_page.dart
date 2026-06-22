@@ -314,6 +314,35 @@ class _MarkdownDescription extends StatelessWidget {
 
   final String data;
 
+  String get _normalizedData {
+    var text = data;
+    // 1. 替换字面量 \n 和 \r 为实际换行
+    text = text.replaceAll(r'\n', '\n').replaceAll(r'\r', '\r');
+    // 2. 替换 <br> 为换行
+    text = text.replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n');
+    // 3. 为紧跟在普通文本后的标题补充空行
+    text = text.replaceAllMapped(RegExp(r'([^\n])\s+(#{1,6}\s)'), (match) {
+      return '${match[1]}\n\n${match[2]}';
+    });
+    // 4. 为连在一起的表格行补充换行 (将 "| |" 替换为 "|\n|")
+    text = text.replaceAllMapped(RegExp(r'\|\s+\|'), (match) {
+      return '|\n|';
+    });
+    // 5. 为紧跟在普通文本后的表格首行补充空行
+    text = text.replaceAllMapped(
+        RegExp(r'(^|\n)([^|\n]+?[a-zA-Z0-9.:])\s+(\|[^|\n]+\|.*?)(\n|$)'),
+        (match) {
+      return '${match[1]}${match[2]}\n\n${match[3]}${match[4]}';
+    });
+    // 6. 为紧跟在普通文本后的列表项补充空行
+    text = text.replaceAllMapped(
+        RegExp(r'([^\n])\s+((?:-\s|\*\s|\d+\.\s)[a-zA-Z0-9_*\[`])'),
+        (match) {
+      return '${match[1]}\n\n${match[2]}';
+    });
+    return text;
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.hydro;
@@ -321,7 +350,7 @@ class _MarkdownDescription extends StatelessWidget {
     final body = theme.textTheme.bodyMedium?.copyWith(height: 1.5);
 
     return MarkdownBody(
-      data: data,
+      data: _normalizedData,
       selectable: true,
       onTapLink: (text, href, title) {
         if (href == null) return;

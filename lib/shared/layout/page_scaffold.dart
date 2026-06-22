@@ -14,7 +14,6 @@ class PageScaffold extends ConsumerWidget {
   const PageScaffold({
     required this.title,
     required this.body,
-    this.subtitle,
     this.onBack,
     this.belowHeader,
     this.trailing,
@@ -22,7 +21,6 @@ class PageScaffold extends ConsumerWidget {
   });
 
   final String title;
-  final String? subtitle;
   final Widget body;
   final VoidCallback? onBack;
 
@@ -37,20 +35,25 @@ class PageScaffold extends ConsumerWidget {
     final c = context.hydro;
     final theme = Theme.of(context);
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        HydroSpacing.xl,
-        HydroSpacing.xl,
-        HydroSpacing.xl,
-        HydroSpacing.lg,
-      ),
+    return ColoredBox(
+      color: c.background,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          HydroSpacing.xl,
+          HydroSpacing.xl,
+          HydroSpacing.xl,
+          HydroSpacing.lg,
+        ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
               if (onBack != null) ...[
-                SoftIconButton(icon: Icons.arrow_back_rounded, onPressed: onBack),
+                SoftIconButton(
+                  icon: Icons.arrow_back_rounded,
+                  onPressed: onBack,
+                ),
                 const SizedBox(width: HydroSpacing.md),
               ],
               Expanded(
@@ -60,17 +63,10 @@ class PageScaffold extends ConsumerWidget {
                   children: [
                     Text(
                       title,
-                      style: theme.textTheme.headlineMedium
-                          ?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle!,
-                        style: theme.textTheme.bodyMedium
-                            ?.copyWith(color: c.inkMuted),
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
-                    ],
+                    ),
                   ],
                 ),
               ),
@@ -94,6 +90,7 @@ class PageScaffold extends ConsumerWidget {
           const SizedBox(height: HydroSpacing.xl),
           Expanded(child: body),
         ],
+      ),
       ),
     );
   }

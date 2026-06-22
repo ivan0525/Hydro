@@ -32,7 +32,6 @@ class LibraryPage extends ConsumerWidget {
       length: 3,
       child: PageScaffold(
         title: '资料库',
-        subtitle: '收藏、搜索与下载历史',
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -84,8 +83,7 @@ class _FavoritesTab extends ConsumerWidget {
         return ListView.separated(
           itemCount: items.length,
           separatorBuilder: (_, _) => const SizedBox(height: HydroSpacing.md),
-          itemBuilder: (context, index) =>
-              _FavoriteTile(item: items[index]),
+          itemBuilder: (context, index) => _FavoriteTile(item: items[index]),
         );
       },
     );
@@ -122,10 +120,9 @@ class _FavoriteTile extends ConsumerWidget {
           IconButton(
             tooltip: '取消收藏',
             icon: Icon(Icons.delete_outline_rounded, color: c.inkMuted),
-            onPressed: () =>
-                ref.read(favoritesRepositoryProvider).removeByResourceId(
-                      item.resourceId,
-                    ),
+            onPressed: () => ref
+                .read(favoritesRepositoryProvider)
+                .removeByResourceId(item.resourceId),
           ),
         ],
       ),
@@ -138,20 +135,23 @@ class _FavoriteTile extends ConsumerWidget {
       final engine = ref.read(downloadEngineProvider);
       await engine.start();
       final gid = await engine.addMagnet(item.magnet, saveDir: dir);
-      await ref.read(downloadHistoryRepositoryProvider).recordAdded(
+      await ref
+          .read(downloadHistoryRepositoryProvider)
+          .recordAdded(
             gid: gid,
             name: item.title,
             source: item.magnet,
             saveDir: dir,
           );
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('已发送到下载队列')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('已发送到下载队列')));
     } on AppException catch (e) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.message)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 }
@@ -285,7 +285,8 @@ class _DownloadRecordTile extends ConsumerWidget {
     final parts = <String>[_statusLabel(record.status)];
     if (record.totalBytes > 0) parts.add(Formatters.bytes(record.totalBytes));
     final subtitle = parts.join(' · ');
-    final canRedownload = record.source.startsWith('magnet:') ||
+    final canRedownload =
+        record.source.startsWith('magnet:') ||
         record.source.startsWith('http://') ||
         record.source.startsWith('https://');
 
@@ -306,8 +307,9 @@ class _DownloadRecordTile extends ConsumerWidget {
           IconButton(
             tooltip: '删除记录',
             icon: Icon(Icons.delete_outline_rounded, color: c.inkMuted),
-            onPressed: () =>
-                ref.read(downloadHistoryRepositoryProvider).removeById(record.id),
+            onPressed: () => ref
+                .read(downloadHistoryRepositoryProvider)
+                .removeById(record.id),
           ),
         ],
       ),
@@ -316,25 +318,28 @@ class _DownloadRecordTile extends ConsumerWidget {
 
   Future<void> _redownload(BuildContext context, WidgetRef ref) async {
     try {
-      final dir = record.saveDir ??
-          await ref.read(effectiveDownloadDirProvider.future);
+      final dir =
+          record.saveDir ?? await ref.read(effectiveDownloadDirProvider.future);
       final engine = ref.read(downloadEngineProvider);
       await engine.start();
       final gid = await engine.addMagnet(record.source, saveDir: dir);
-      await ref.read(downloadHistoryRepositoryProvider).recordAdded(
+      await ref
+          .read(downloadHistoryRepositoryProvider)
+          .recordAdded(
             gid: gid,
             name: record.name,
             source: record.source,
             saveDir: dir,
           );
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('已重新加入下载队列')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('已重新加入下载队列')));
     } on AppException catch (e) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.message)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
@@ -387,8 +392,9 @@ class _ErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final message =
-        error is AppException ? (error as AppException).message : '$error';
+    final message = error is AppException
+        ? (error as AppException).message
+        : '$error';
     return EmptyState(
       icon: Icons.error_outline_rounded,
       title: '加载失败',
